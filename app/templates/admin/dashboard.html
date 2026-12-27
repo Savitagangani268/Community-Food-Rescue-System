@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Control Center - Community Food Rescue{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">Platform Administration</h2>
+            <p class="text-muted mb-0">System health, rescue metrics, and governance</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('admin.users') }}" class="btn btn-outline-dark btn-sm">
+                <i class="bi bi-people"></i> Users
+            </a>
+            <a href="{{ url_for('admin.listings') }}" class="btn btn-outline-dark btn-sm">
+                <i class="bi bi-box-seam"></i> Listings
+            </a>
+            <a href="{{ url_for('admin.reports') }}" class="btn btn-primary-custom btn-sm">
+                <i class="bi bi-graph-up"></i> Reports & Analytics
+            </a>
+        </div>
+    </div>
+
+    <!-- Platform Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number text-success">{{ total_rescued_kg }} <span class="fs-6">kg</span></div>
+                <div class="stat-label">Total Food Rescued</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number text-primary">{{ total_users }}</div>
+                <div class="stat-label">Registered Accounts</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number text-warning">{{ active_deliveries }}</div>
+                <div class="stat-label">Active Transits</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number text-dark">{{ active_listings }}</div>
+                <div class="stat-label">Available Listings</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Role Breakdown Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="p-3 bg-success bg-opacity-10 text-success rounded-circle">
+                        <i class="bi bi-shop fs-3"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0">{{ donors_count }}</h4>
+                        <span class="text-muted small">Registered Food Donors</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="p-3 bg-primary bg-opacity-10 text-primary rounded-circle">
+                        <i class="bi bi-building fs-3"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0">{{ ngos_count }}</h4>
+                        <span class="text-muted small">NGO Relief Partners</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="p-3 bg-warning bg-opacity-10 text-warning rounded-circle">
+                        <i class="bi bi-bicycle fs-3"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0">{{ volunteers_count }}</h4>
+                        <span class="text-muted small">Volunteer Couriers</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity Split -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden h-100">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0">Recent Surplus Food Listings</h5>
+                    <a href="{{ url_for('admin.listings') }}" class="small text-decoration-none">View all</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Donor</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in recent_listings %}
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">{{ item.title }}</div>
+                                            <small class="text-muted">{{ item.quantity }} {{ item.unit }}</small>
+                                        </td>
+                                        <td>{{ item.donor.organization_name or item.donor.name }}</td>
+                                        <td><span class="badge {{ item.status|status_badge }}">{{ item.status }}</span></td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden h-100">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0">Recent Rescue Claims</h5>
+                    <a href="{{ url_for('admin.reports') }}" class="small text-decoration-none">Reports</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Claimed Listing</th>
+                                    <th>NGO</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for req in recent_requests %}
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">{{ req.listing.title }}</div>
+                                            <small class="text-muted">{{ req.requested_quantity }} {{ req.listing.unit }}</small>
+                                        </td>
+                                        <td>{{ req.ngo.organization_name or req.ngo.name }}</td>
+                                        <td><span class="badge {{ req.status|status_badge }}">{{ req.status }}</span></td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

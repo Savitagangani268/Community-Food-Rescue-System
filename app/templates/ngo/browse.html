@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Available Surplus Food - Community Food Rescue{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">Available Food Feed</h2>
+            <p class="text-muted mb-0">Browse and claim edible food surplus from local business donors</p>
+        </div>
+        <a href="{{ url_for('ngo.smart_matches') }}" class="btn btn-warning fw-semibold text-dark">
+            <i class="bi bi-stars"></i> Switch to Smart Matches Feed
+        </a>
+    </div>
+
+    <!-- Search & Filter Card -->
+    <div class="card border-0 shadow-sm rounded-4 bg-white p-3 mb-4">
+        <form method="GET" action="{{ url_for('ngo.browse') }}" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control border-start-0" name="q" value="{{ search_query }}" 
+                           placeholder="Search meals, bakeries, or keywords...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" name="category">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="text" class="form-control" name="city" value="{{ selected_city }}" placeholder="Filter by City">
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-primary-custom">Filter</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Listings Grid -->
+    {% if listings %}
+        <div class="row g-4">
+            {% for item in listings %}
+                {% set l = item.listing %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="food-card">
+                        <div class="food-card-header">
+                            <span class="badge bg-light text-dark border">{{ l.category }}</span>
+                            <span class="urgency-badge {% if l.hours_until_expiry < 6 %}urgency-critical{% elif l.hours_until_expiry < 24 %}urgency-medium{% else %}urgency-stable{% endif %}">
+                                <i class="bi bi-clock-history"></i> {{ l.expiry_time|time_remaining }}
+                            </span>
+                        </div>
+                        <div class="food-card-body">
+                            <h5 class="fw-bold mb-2">{{ l.title }}</h5>
+                            <p class="text-muted small mb-3">{{ l.description or 'No extra description.' }}</p>
+
+                            <div class="p-2 bg-light rounded-3 mb-3 small">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="text-muted">Quantity:</span>
+                                    <strong class="text-success">{{ l.quantity }} {{ l.unit }}</strong>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="text-muted">Storage:</span>
+                                    <span>{{ l.storage_requirement }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Distance:</span>
+                                    <span class="fw-bold text-dark">
+                                        {% if item.distance_km is not none %}
+                                            <i class="bi bi-geo-alt-fill text-danger"></i> {{ item.distance_km }} km
+                                        {% else %}
+                                            {{ l.city or 'Local' }}
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="small text-muted mb-1">
+                                <strong>Donor:</strong> {{ l.donor.organization_name or l.donor.name }}
+                            </div>
+                            <div class="small text-muted text-truncate">
+                                <i class="bi bi-pin-map"></i> {{ l.pickup_address }}
+                            </div>
+                        </div>
+                        <div class="food-card-footer">
+                            <a href="{{ url_for('ngo.create_request', listing_id=l.id) }}" class="btn btn-primary-custom w-100 fw-semibold">
+                                <i class="bi bi-bag-plus"></i> Request / Claim Food
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">
+            <i class="bi bi-search fs-1 text-muted mb-2"></i>
+            <h5 class="fw-bold">No food listings matched your filters</h5>
+            <p class="text-muted small mb-3">Try adjusting your keyword or category filters.</p>
+            <div>
+                <a href="{{ url_for('ngo.browse') }}" class="btn btn-outline-secondary btn-sm">Clear Filters</a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

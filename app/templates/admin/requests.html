@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Requests - Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <a href="{{ url_for('admin.dashboard') }}" class="text-decoration-none text-muted small">
+                <i class="bi bi-arrow-left"></i> Back to Admin Dashboard
+            </a>
+            <h2 class="fw-bold mb-0 mt-1">Food Requests & Deliveries Audit</h2>
+            <p class="text-muted mb-0">Supervise the complete lifecycle from NGO food claim to volunteer delivery</p>
+        </div>
+
+        <div class="btn-group">
+            <a href="{{ url_for('admin.requests') }}" class="btn btn-outline-dark btn-sm {% if not selected_status %}active{% endif %}">All</a>
+            <a href="{{ url_for('admin.requests', status='PENDING') }}" class="btn btn-outline-dark btn-sm {% if selected_status == 'PENDING' %}active{% endif %}">Pending</a>
+            <a href="{{ url_for('admin.requests', status='APPROVED') }}" class="btn btn-outline-dark btn-sm {% if selected_status == 'APPROVED' %}active{% endif %}">Approved</a>
+            <a href="{{ url_for('admin.requests', status='COMPLETED') }}" class="btn btn-outline-dark btn-sm {% if selected_status == 'COMPLETED' %}active{% endif %}">Completed</a>
+            <a href="{{ url_for('admin.requests', status='CANCELLED') }}" class="btn btn-outline-dark btn-sm {% if selected_status == 'CANCELLED' %}active{% endif %}">Cancelled</a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Request ID</th>
+                            <th>Food Listing</th>
+                            <th>Donor</th>
+                            <th>Recipient NGO</th>
+                            <th>Quantity</th>
+                            <th>Transport Mode</th>
+                            <th>Volunteer Courier</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for req in requests %}
+                            <tr>
+                                <td><strong>#{{ req.id }}</strong></td>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ req.listing.title }}</div>
+                                    <small class="text-muted">{{ req.listing.category }}</small>
+                                </td>
+                                <td>{{ req.listing.donor.organization_name or req.listing.donor.name }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ req.ngo.organization_name or req.ngo.name }}</div>
+                                    <small class="text-muted">{{ req.ngo.city or '' }}</small>
+                                </td>
+                                <td><strong>{{ req.requested_quantity }}</strong> {{ req.listing.unit }}</td>
+                                <td>
+                                    {% if req.delivery_needed %}
+                                        <span class="badge bg-info-subtle text-info border"><i class="bi bi-bicycle"></i> Volunteer Delivery</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary border">Self Pickup</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if req.delivery_task and req.delivery_task.volunteer %}
+                                        <div class="fw-semibold text-primary">{{ req.delivery_task.volunteer.name }}</div>
+                                        <small class="text-muted">{{ req.delivery_task.status }}</small>
+                                    {% elif req.delivery_needed %}
+                                        <span class="small text-muted fst-italic">Awaiting courier</span>
+                                    {% else %}
+                                        <span class="small text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="badge {{ req.status|status_badge }}">{{ req.status }}</span></td>
+                                <td><small class="text-muted">{{ req.created_at|datetime_format }}</small></td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="9" class="text-center py-4 text-muted">No food claims matching this filter.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

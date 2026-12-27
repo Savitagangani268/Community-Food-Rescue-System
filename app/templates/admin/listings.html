@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Listings - Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <a href="{{ url_for('admin.dashboard') }}" class="text-decoration-none text-muted small">
+                <i class="bi bi-arrow-left"></i> Back to Admin Dashboard
+            </a>
+            <h2 class="fw-bold mb-0 mt-1">Surplus Food Listings Ledger</h2>
+        </div>
+
+        <div class="btn-group">
+            <a href="{{ url_for('admin.listings') }}" class="btn btn-outline-dark btn-sm {% if not selected_status %}active{% endif %}">All</a>
+            <a href="{{ url_for('admin.listings', status='AVAILABLE') }}" class="btn btn-outline-dark btn-sm {% if selected_status == 'AVAILABLE' %}active{% endif %}">Available</a>
+            <a href="{{ url_for('admin.listings', status='RESERVED') }}" class="btn btn-outline-dark btn-sm {% if selected_status == 'RESERVED' %}active{% endif %}">Reserved</a>
+            <a href="{{ url_for('admin.listings', status='DELIVERED') }}" class="btn btn-outline-dark btn-sm {% if selected_status == 'DELIVERED' %}active{% endif %}">Delivered</a>
+            <a href="{{ url_for('admin.listings', status='CANCELLED') }}" class="btn btn-outline-dark btn-sm {% if selected_status == 'CANCELLED' %}active{% endif %}">Cancelled</a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Listing Title</th>
+                            <th>Donor</th>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Expiry</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in listings %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ item.title }}</div>
+                                    <small class="text-muted"><i class="bi bi-geo-alt"></i> {{ item.pickup_address }}</small>
+                                </td>
+                                <td>{{ item.donor.organization_name or item.donor.name }}</td>
+                                <td><span class="badge bg-light text-dark border">{{ item.category }}</span></td>
+                                <td><strong>{{ item.quantity }}</strong> {{ item.unit }}</td>
+                                <td>
+                                    <small class="d-block">{{ item.expiry_time|datetime_format }}</small>
+                                    <span class="small text-muted">{{ item.expiry_time|time_remaining }}</span>
+                                </td>
+                                <td><span class="badge {{ item.status|status_badge }}">{{ item.status }}</span></td>
+                                <td class="text-end">
+                                    {% if item.status in ['AVAILABLE', 'RESERVED'] %}
+                                        <form method="POST" action="{{ url_for('admin.cancel_listing_admin', listing_id=item.id) }}" onsubmit="return confirm('Force cancel this listing?');">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Force Cancel</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="small text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

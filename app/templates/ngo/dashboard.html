@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}NGO Dashboard - Community Food Rescue{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">NGO Operations Dashboard</h2>
+            <p class="text-muted mb-0">{{ current_user.organization_name or current_user.name }} &bull; Serving {{ current_user.capacity_beneficiaries or '50+' }} community members daily</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('ngo.smart_matches') }}" class="btn btn-warning fw-semibold text-dark">
+                <i class="bi bi-stars"></i> Smart Matches
+            </a>
+            <a href="{{ url_for('ngo.browse') }}" class="btn btn-primary-custom">
+                <i class="bi bi-search"></i> Browse All Food
+            </a>
+        </div>
+    </div>
+
+    <!-- Impact & Status Metric Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number text-warning">{{ pending_count }}</div>
+                <div class="stat-label">Pending Claims</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number text-primary">{{ approved_count }}</div>
+                <div class="stat-label">In Rescue / Transit</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number text-success">{{ completed_count }}</div>
+                <div class="stat-label">Delivered Rescues</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number">{{ total_received_kg }} <span class="fs-6">kg</span></div>
+                <div class="stat-label">Total Rescued Food</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Smart Match Recommendations Teaser -->
+    {% if top_matches %}
+        <div class="card border-0 shadow-sm rounded-4 bg-white p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-stars text-warning fs-3"></i>
+                    <div>
+                        <h5 class="fw-bold mb-0">Recommended for You (Smart Match)</h5>
+                        <small class="text-muted">Ranked automatically by proximity, shelf-life urgency, and beneficiary volume</small>
+                    </div>
+                </div>
+                <a href="{{ url_for('ngo.smart_matches') }}" class="btn btn-outline-custom btn-sm">
+                    View All Matches <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="row g-3">
+                {% for item in top_matches %}
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-light h-100 d-flex flex-direction-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <span class="badge bg-white text-dark border">{{ item.listing.category }}</span>
+                                    <span class="match-score-pill {% if item.match.total_score >= 80 %}match-score-high{% else %}match-score-med{% endif %}">
+                                        <i class="bi bi-lightning-charge-fill text-warning"></i> {{ item.match.total_score }}% Match
+                                    </span>
+                                </div>
+                                <h6 class="fw-bold mb-1">{{ item.listing.title }}</h6>
+                                <p class="small text-muted mb-2">
+                                    <i class="bi bi-geo-alt"></i> 
+                                    {% if item.match.distance_km is not none %}
+                                        {{ item.match.distance_km }} km away
+                                    {% else %}
+                                        {{ item.listing.city or 'Nearby' }}
+                                    {% endif %}
+                                    &bull; <strong>{{ item.listing.quantity }} {{ item.listing.unit }}</strong>
+                                </p>
+                                <span class="urgency-badge urgency-critical small">
+                                    <i class="bi bi-clock"></i> {{ item.listing.expiry_time|time_remaining }}
+                                </span>
+                            </div>
+                            <div class="mt-3">
+                                <a href="{{ url_for('ngo.create_request', listing_id=item.listing.id) }}" class="btn btn-primary-custom btn-sm w-100">
+                                    Claim This Food
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Claims & Requests History -->
+    <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0">Your Food Requests & Deliveries</h5>
+            <span class="text-muted small">Total: {{ requests|length }}</span>
+        </div>
+        <div class="card-body p-0">
+            {% if requests %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Food Listing</th>
+                                <th>Donor Organization</th>
+                                <th>Requested Qty</th>
+                                <th>Logistics Status</th>
+                                <th>Requested At</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in requests %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-dark">{{ req.listing.title }}</div>
+                                        <small class="text-muted">{{ req.listing.category }}</small>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">{{ req.listing.donor.organization_name or req.listing.donor.name }}</div>
+                                        <small class="text-muted">{{ req.listing.city or req.listing.pickup_address }}</small>
+                                    </td>
+                                    <td><strong>{{ req.requested_quantity }}</strong> {{ req.listing.unit }}</td>
+                                    <td>
+                                        <span class="badge {{ req.status|status_badge }}">{{ req.status }}</span>
+                                        {% if req.delivery_task %}
+                                            <div class="small text-primary fw-semibold mt-1">
+                                                <i class="bi bi-bicycle"></i> {{ req.delivery_task.status }}
+                                                {% if req.delivery_task.volunteer %}
+                                                    ({{ req.delivery_task.volunteer.name }})
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    </td>
+                                    <td><small class="text-muted">{{ req.created_at|datetime_format }}</small></td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('ngo.request_detail', request_id=req.id) }}" class="btn btn-outline-primary btn-sm">
+                                            Track Progress
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="p-5 text-center text-muted">
+                    <i class="bi bi-bag-heart fs-1 mb-2"></i>
+                    <p class="mb-3">You haven't requested any food yet.</p>
+                    <a href="{{ url_for('ngo.browse') }}" class="btn btn-primary-custom btn-sm">
+                        Browse Available Food Listings
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

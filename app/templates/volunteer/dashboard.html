@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Volunteer Courier Dashboard - Community Food Rescue{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">Volunteer Courier Dashboard</h2>
+            <p class="text-muted mb-0">
+                Welcome, <strong>{{ current_user.name }}</strong> &bull; 
+                <span class="badge bg-light text-dark border">
+                    <i class="bi bi-bicycle"></i> {{ current_user.vehicle_type or 'Courier' }}
+                </span>
+            </p>
+        </div>
+        <a href="{{ url_for('volunteer.open_tasks') }}" class="btn btn-warning fw-semibold text-dark">
+            <i class="bi bi-bicycle"></i> View Available Pickup Tasks
+            {% if open_tasks_count > 0 %}
+                <span class="badge bg-danger ms-1">{{ open_tasks_count }}</span>
+            {% endif %}
+        </a>
+    </div>
+
+    <!-- Active Delivery Spotlight (if any) -->
+    {% if active_task %}
+        <div class="card border-primary border-2 rounded-4 shadow-sm bg-white p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="badge bg-primary px-3 py-2 fs-6">
+                    <i class="bi bi-geo-alt"></i> Active Mission In Progress
+                </span>
+                <span class="badge {{ active_task.status|status_badge }}">{{ active_task.status }}</span>
+            </div>
+
+            <div class="row g-3 align-items-center">
+                <div class="col-md-5">
+                    <div class="p-3 bg-light rounded-3">
+                        <span class="text-muted small text-uppercase fw-bold d-block">1. Pickup from Donor</span>
+                        <div class="fw-bold fs-6">{{ active_task.request.listing.donor.organization_name or active_task.request.listing.donor.name }}</div>
+                        <div class="small text-muted">{{ active_task.request.listing.pickup_address }}</div>
+                        {% if active_task.request.listing.contact_phone %}
+                            <div class="small text-muted"><i class="bi bi-telephone"></i> {{ active_task.request.listing.contact_phone }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-md-2 text-center text-primary fs-3 d-none d-md-block">
+                    <i class="bi bi-arrow-right-circle-fill"></i>
+                </div>
+
+                <div class="col-md-5">
+                    <div class="p-3 bg-light rounded-3">
+                        <span class="text-muted small text-uppercase fw-bold d-block">2. Dropoff at NGO Shelter</span>
+                        <div class="fw-bold fs-6">{{ active_task.request.ngo.organization_name or active_task.request.ngo.name }}</div>
+                        <div class="small text-muted">{{ active_task.request.ngo.address or active_task.request.ngo.city }}</div>
+                        {% if active_task.request.ngo.phone %}
+                            <div class="small text-muted"><i class="bi bi-telephone"></i> {{ active_task.request.ngo.phone }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                <div class="small text-muted">
+                    Food: <strong>{{ active_task.request.listing.title }}</strong> ({{ active_task.request.requested_quantity }} {{ active_task.request.listing.unit }})
+                </div>
+                <a href="{{ url_for('volunteer.task_detail', task_id=active_task.id) }}" class="btn btn-primary-custom">
+                    Open Mission Itinerary & Update Status <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Impact Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card text-center">
+                <div class="stat-number text-success">{{ completed_tasks|length }}</div>
+                <div class="stat-label">Deliveries Completed</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card text-center">
+                <div class="stat-number text-primary">{{ total_kg }} <span class="fs-6">kg</span></div>
+                <div class="stat-label">Food Rescued by You</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card text-center">
+                <div class="stat-number text-warning">{{ (total_kg * 2.5)|round|int }}</div>
+                <div class="stat-label">Meals Delivered to Shelters</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Completed Deliveries History -->
+    <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+        <div class="card-header bg-white py-3 border-bottom">
+            <h5 class="fw-bold mb-0">Your Completed Rescue Missions</h5>
+        </div>
+        <div class="card-body p-0">
+            {% if completed_tasks %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Food Rescued</th>
+                                <th>From (Donor)</th>
+                                <th>To (NGO)</th>
+                                <th>Delivered Quantity</th>
+                                <th>Delivered Date</th>
+                                <th class="text-end">Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in completed_tasks %}
+                                <tr>
+                                    <td class="fw-bold text-dark">{{ t.request.listing.title }}</td>
+                                    <td>{{ t.request.listing.donor.organization_name or t.request.listing.donor.name }}</td>
+                                    <td>{{ t.request.ngo.organization_name or t.request.ngo.name }}</td>
+                                    <td><span class="badge bg-success">{{ t.request.requested_quantity }} {{ t.request.listing.unit }}</span></td>
+                                    <td><small class="text-muted">{{ t.delivered_at|datetime_format }}</small></td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('volunteer.task_detail', task_id=t.id) }}" class="btn btn-outline-secondary btn-sm">
+                                            View
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="p-5 text-center text-muted">
+                    <i class="bi bi-bicycle fs-1 mb-2"></i>
+                    <p class="mb-3">You haven't completed any deliveries yet.</p>
+                    <a href="{{ url_for('volunteer.open_tasks') }}" class="btn btn-primary-custom btn-sm">
+                        Find a Delivery Mission in Your Neighborhood
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

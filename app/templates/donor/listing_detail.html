@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}{{ listing.title }} - Listing Details{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <a href="{{ url_for('donor.dashboard') }}" class="text-decoration-none text-muted small">
+                <i class="bi bi-arrow-left"></i> Back to Dashboard
+            </a>
+            <h2 class="fw-bold mb-0 mt-1">{{ listing.title }}</h2>
+        </div>
+        <div>
+            <span class="badge {{ listing.status|status_badge }} fs-6 px-3 py-2">{{ listing.status }}</span>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Listing Details Column -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                <h5 class="fw-bold mb-3 border-bottom pb-2">Food Listing Information</h5>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <span class="text-muted small d-block">Category</span>
+                        <strong>{{ listing.category }}</strong>
+                    </div>
+                    <div class="col-md-6">
+                        <span class="text-muted small d-block">Quantity</span>
+                        <strong class="text-success fs-5">{{ listing.quantity }} {{ listing.unit }}</strong>
+                    </div>
+                    <div class="col-md-6">
+                        <span class="text-muted small d-block">Storage Requirement</span>
+                        <span class="badge bg-light text-dark border">{{ listing.storage_requirement }}</span>
+                    </div>
+                    <div class="col-md-6">
+                        <span class="text-muted small d-block">Expiry Time</span>
+                        <span class="urgency-badge {% if listing.hours_until_expiry < 6 %}urgency-critical{% elif listing.hours_until_expiry < 24 %}urgency-medium{% else %}urgency-stable{% endif %}">
+                            <i class="bi bi-clock"></i> {{ listing.expiry_time|time_remaining }}
+                        </span>
+                        <small class="text-muted d-block mt-1">{{ listing.expiry_time|datetime_format }}</small>
+                    </div>
+                    <div class="col-12">
+                        <span class="text-muted small d-block">Description & Allergen Notes</span>
+                        <p class="mb-0">{{ listing.description or 'No additional description provided.' }}</p>
+                    </div>
+                    <div class="col-12">
+                        <span class="text-muted small d-block">Pickup Address</span>
+                        <p class="mb-0 fw-semibold">
+                            <i class="bi bi-geo-alt-fill text-danger"></i> {{ listing.pickup_address }}{% if listing.city %}, {{ listing.city }}{% endif %}
+                        </p>
+                        {% if listing.contact_phone %}
+                            <small class="text-muted">Contact: {{ listing.contact_phone }}</small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Incoming NGO Claims / Requests -->
+            <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0">Incoming NGO Claims ({{ requests|length }})</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if requests %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>NGO Organization</th>
+                                        <th>Claimed Quantity</th>
+                                        <th>Logistics Mode</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for req in requests %}
+                                        <tr>
+                                            <td>
+                                                <div class="fw-bold">{{ req.ngo.organization_name or req.ngo.name }}</div>
+                                                <small class="text-muted">{{ req.ngo.city or 'Nearby' }}</small>
+                                                {% if req.notes %}
+                                                    <div class="small text-secondary fst-italic mt-1">"{{ req.notes }}"</div>
+                                                {% endif %}
+                                            </td>
+                                            <td><span class="badge bg-success">{{ req.requested_quantity }} {{ listing.unit }}</span></td>
+                                            <td>
+                                                {% if req.delivery_needed %}
+                                                    <span class="badge bg-info text-dark"><i class="bi bi-bicycle"></i> Volunteer Delivery</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary"><i class="bi bi-box-arrow-up"></i> Self Pickup</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <span class="badge {{ req.status|status_badge }}">{{ req.status }}</span>
+                                            </td>
+                                            <td class="text-end">
+                                                {% if req.status == 'PENDING' and listing.status == 'AVAILABLE' %}
+                                                    <div class="d-inline-flex gap-2">
+                                                        <form method="POST" action="{{ url_for('donor.approve_request', request_id=req.id) }}">
+                                                            <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                                                        </form>
+                                                        <form method="POST" action="{{ url_for('donor.reject_request', request_id=req.id) }}">
+                                                            <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                                                        </form>
+                                                    </div>
+                                                {% elif req.status == 'APPROVED' %}
+                                                    {% if req.delivery_task %}
+                                                        <span class="small fw-semibold text-primary">
+                                                            Task: {{ req.delivery_task.status }}
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="small text-muted">Awaiting direct pickup</span>
+                                                    {% endif %}
+                                                {% else %}
+                                                    <span class="small text-muted">-</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="p-4 text-center text-muted">
+                            <i class="bi bi-hourglass-split fs-3 mb-2 d-block"></i>
+                            <p class="mb-0 small">No NGO requests received yet. Our smart matching algorithm has alerted nearby organizations.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Smart Matching Recommendations Sidebar -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <i class="bi bi-stars text-warning fs-4"></i>
+                    <h5 class="fw-bold mb-0">Smart Matched NGOs</h5>
+                </div>
+                <p class="text-muted small">
+                    Organizations calculated as best-fit matches based on distance, capacity, and current expiry urgency:
+                </p>
+
+                {% if recommended_ngos %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for item in recommended_ngos %}
+                            <div class="p-3 rounded-3 bg-light border">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <h6 class="fw-bold mb-0 text-dark">{{ item.ngo.organization_name or item.ngo.name }}</h6>
+                                    <span class="match-score-pill {% if item.match.total_score >= 70 %}match-score-high{% else %}match-score-med{% endif %}">
+                                        {{ item.match.total_score }}%
+                                    </span>
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    <i class="bi bi-geo-alt"></i> 
+                                    {% if item.match.distance_km is not none %}
+                                        {{ item.match.distance_km }} km away
+                                    {% else %}
+                                        {{ item.ngo.city or 'Nearby' }}
+                                    {% endif %}
+                                    &bull; Capacity: {{ item.ngo.capacity_beneficiaries or 50 }}/day
+                                </div>
+                                <div class="badge bg-white text-success border">
+                                    {{ item.match.recommendation }}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-muted small text-center py-3">
+                        No registered active NGOs found within proximity radius.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

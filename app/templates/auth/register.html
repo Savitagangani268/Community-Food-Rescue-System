@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Register - Community Food Rescue{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
+                <div class="text-center mb-4">
+                    <div class="d-inline-flex p-3 rounded-circle bg-success-subtle text-success mb-2">
+                        <i class="bi bi-person-plus-fill fs-2"></i>
+                    </div>
+                    <h3 class="fw-bold">Create an Account</h3>
+                    <p class="text-muted small">Choose your role and join our community hunger relief mission</p>
+                </div>
+
+                <form method="POST" action="{{ url_for('auth.register') }}">
+                    <!-- Role Selection -->
+                    <div class="mb-4">
+                        <label for="roleSelect" class="form-label fw-bold">I want to join as a:</label>
+                        <select class="form-select form-select-lg" id="roleSelect" name="role" required>
+                            <option value="DONOR" selected>🍎 Food Donor (Restaurant, Bakery, Supermarket, Individual)</option>
+                            <option value="NGO">🏢 NGO / Charity (Food Bank, Shelter, Community Kitchen)</option>
+                            <option value="VOLUNTEER">🚗 Rescue Volunteer (Pickup & Delivery Hero)</option>
+                        </select>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="name" class="form-label fw-semibold">Full Name / Contact Person</label>
+                            <input type="text" class="form-control" id="name" name="name" required placeholder="e.g., Sarah Jenkins">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label fw-semibold">Phone Number</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" placeholder="+1 (555) 019-2834">
+                        </div>
+
+                        <div class="col-12">
+                            <label for="email" class="form-label fw-semibold">Email Address</label>
+                            <input type="email" class="form-control" id="email" name="email" required placeholder="contact@example.org">
+                        </div>
+
+                        <!-- Organization specifics (shown for Donor & NGO) -->
+                        <div class="col-12" id="organizationGroup">
+                            <div class="row g-3">
+                                <div class="col-md-7">
+                                    <label for="organization_name" class="form-label fw-semibold">Organization / Business Name</label>
+                                    <input type="text" class="form-control" id="organization_name" name="organization_name" placeholder="e.g., Downtown Artisan Bakery">
+                                </div>
+                                <div class="col-md-5">
+                                    <label for="registration_number" class="form-label fw-semibold">Registration / Tax ID</label>
+                                    <input type="text" class="form-control" id="registration_number" name="registration_number" placeholder="Optional EIN / ID">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Capacity beneficiaries (shown for NGO) -->
+                        <div class="col-12" id="capacityGroup" style="display: none;">
+                            <label for="capacity_beneficiaries" class="form-label fw-semibold">Daily Meal Capacity / Beneficiaries</label>
+                            <input type="number" class="form-control" id="capacity_beneficiaries" name="capacity_beneficiaries" placeholder="e.g., 100 people" min="1">
+                            <div class="form-text">Helps our matching engine suggest appropriately sized food batches.</div>
+                        </div>
+
+                        <!-- Vehicle type (shown for Volunteer) -->
+                        <div class="col-12" id="vehicleGroup" style="display: none;">
+                            <label for="vehicle_type" class="form-label fw-semibold">Transport / Vehicle Type</label>
+                            <select class="form-select" id="vehicle_type" name="vehicle_type">
+                                <option value="Car">Car / Sedan</option>
+                                <option value="Van">Cargo Van / SUV (Higher Capacity)</option>
+                                <option value="Scooter">Scooter / Motorcycle</option>
+                                <option value="Bicycle">Bicycle / Cargo Bike</option>
+                                <option value="On Foot">On Foot / Public Transit</option>
+                            </select>
+                        </div>
+
+                        <!-- Location details -->
+                        <div class="col-md-8">
+                            <label for="address" class="form-label fw-semibold">Address / Street</label>
+                            <input type="text" class="form-control" id="address" name="address" placeholder="123 Community Way">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="city" class="form-label fw-semibold">City</label>
+                            <input type="text" class="form-control" id="city" name="city" placeholder="Metro City">
+                        </div>
+
+                        <!-- GPS Coordinates for Smart Distance Matching -->
+                        <div class="col-12">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-semibold small"><i class="bi bi-geo-alt-fill text-danger"></i> Geolocation (for accurate proximity matching)</span>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" id="detectLocationBtn">
+                                        <i class="bi bi-crosshair"></i> Auto-Detect My Location
+                                    </button>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <input type="number" step="any" class="form-control form-control-sm" id="latitude" name="latitude" placeholder="Latitude (e.g. 40.7128)">
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="number" step="any" class="form-control form-control-sm" id="longitude" name="longitude" placeholder="Longitude (e.g. -74.0060)">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="password" class="form-label fw-semibold">Password</label>
+                            <input type="password" class="form-control" id="password" name="password" required minlength="6" placeholder="At least 6 characters">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="confirm_password" class="form-label fw-semibold">Confirm Password</label>
+                            <input type="password" class="form-control" id="confirm_password" name="confirm_password" required minlength="6" placeholder="Repeat password">
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary-custom py-2 fw-semibold">
+                            <i class="bi bi-check2-circle"></i> Create Account
+                        </button>
+                    </div>
+                </form>
+
+                <div class="text-center mt-4">
+                    <span class="small text-muted">Already registered?</span>
+                    <a href="{{ url_for('auth.login') }}" class="small fw-semibold text-success ms-1">Sign In</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

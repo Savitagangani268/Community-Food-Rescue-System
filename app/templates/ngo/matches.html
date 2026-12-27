@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Smart Matched Food - Community Food Rescue{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="mb-4">
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <i class="bi bi-stars text-warning fs-2"></i>
+            <h2 class="fw-bold mb-0">Smart Match Recommendations</h2>
+        </div>
+        <p class="text-muted mb-0">
+            Our intelligent scoring engine ranks available surplus food tailored to your NGO's location 
+            <strong>({{ current_user.city or 'Your City' }})</strong> and daily capacity 
+            <strong>({{ current_user.capacity_beneficiaries or 50 }} meals/day)</strong>.
+        </p>
+    </div>
+
+    <!-- Algorithm Explanation Banner -->
+    <div class="card border-0 rounded-4 bg-success bg-opacity-10 p-3 mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <i class="bi bi-cpu-fill text-success fs-2"></i>
+                <div>
+                    <strong class="text-success">Active Matching Engine:</strong>
+                    <div class="small text-muted">
+                        {% if current_engine == 'ml' %}
+                            <strong>Scikit-Learn ML Pipeline (Random Forest Regressor)</strong> &bull; Trained on historical rescue patterns
+                        {% else %}
+                            <strong>Rule-Based Scoring Engine</strong> &bull; 45% Expiration Urgency + 35% Proximity Decay + 20% Batch Fit
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="btn-group" role="group">
+                <a href="{{ url_for('ngo.smart_matches', engine='rule') }}" 
+                   class="btn btn-sm {% if current_engine != 'ml' %}btn-success fw-bold{% else %}btn-outline-success{% endif %}">
+                    <i class="bi bi-sliders"></i> Rule-Based Engine
+                </a>
+                <a href="{{ url_for('ngo.smart_matches', engine='ml') }}" 
+                   class="btn btn-sm {% if current_engine == 'ml' %}btn-success fw-bold{% else %}btn-outline-success{% endif %}">
+                    <i class="bi bi-robot"></i> Scikit-Learn ML Model
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% if matches %}
+        <div class="row g-4">
+            {% for item in matches %}
+                {% set l = item.listing %}
+                {% set m = item.match %}
+                <div class="col-lg-6">
+                    <div class="card border-0 shadow-sm rounded-4 bg-white h-100 overflow-hidden">
+                        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                            <span class="badge bg-light text-dark border">{{ l.category }}</span>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="match-score-pill {% if m.total_score >= 80 %}match-score-high{% elif m.total_score >= 60 %}match-score-med{% else %}match-score-low{% endif %}">
+                                    <i class="bi bi-stars"></i> {{ m.total_score }}% Match
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h4 class="fw-bold mb-0 text-dark">{{ l.title }}</h4>
+                                <span class="urgency-badge {% if l.hours_until_expiry < 6 %}urgency-critical{% elif l.hours_until_expiry < 24 %}urgency-medium{% else %}urgency-stable{% endif %}">
+                                    <i class="bi bi-clock"></i> {{ l.expiry_time|time_remaining }}
+                                </span>
+                            </div>
+
+                            <p class="text-muted small mb-3">{{ l.description or 'Fresh surplus from local donor.' }}</p>
+
+                            <!-- Score Breakdown Meters -->
+                            <div class="p-3 bg-light rounded-3 mb-3">
+                                <div class="small fw-semibold text-muted text-uppercase mb-2">Match Criteria Breakdown</div>
+                                
+                                <div class="mb-2">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span><i class="bi bi-hourglass-bottom text-danger"></i> Shelf-life Urgency (45%)</span>
+                                        <strong>{{ m.urgency_score }}%</strong>
+                                    </div>
+                                    <div class="progress" style="height: 6px;">
+                                        <div class="progress-bar bg-danger" style="width: {{ m.urgency_score }}%"></div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-2">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span>
+                                            <i class="bi bi-geo-alt-fill text-success"></i> Proximity (35%) 
+                                            {% if m.distance_km is not none %}({{ m.distance_km }} km){% endif %}
+                                        </span>
+                                        <strong>{{ m.distance_score }}%</strong>
+                                    </div>
+                                    <div class="progress" style="height: 6px;">
+                                        <div class="progress-bar bg-success" style="width: {{ m.distance_score }}%"></div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span><i class="bi bi-pie-chart-fill text-primary"></i> Batch / Capacity Fit (20%)</span>
+                                        <strong>{{ m.capacity_score }}%</strong>
+                                    </div>
+                                    <div class="progress" style="height: 6px;">
+                                        <div class="progress-bar bg-primary" style="width: {{ m.capacity_score }}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Meta Details -->
+                            <div class="row g-2 small text-muted mb-3">
+                                <div class="col-6">
+                                    <strong>Available:</strong> {{ l.quantity }} {{ l.unit }}
+                                </div>
+                                <div class="col-6">
+                                    <strong>Storage:</strong> {{ l.storage_requirement }}
+                                </div>
+                                <div class="col-12">
+                                    <strong>Donor:</strong> {{ l.donor.organization_name or l.donor.name }} &bull; {{ l.pickup_address }}
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                <span class="badge bg-light text-success border px-2 py-1">
+                                    {{ m.recommendation }}
+                                </span>
+                                <a href="{{ url_for('ngo.create_request', listing_id=l.id) }}" class="btn btn-primary-custom">
+                                    <i class="bi bi-bag-plus"></i> Claim This Food
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">
+            <i class="bi bi-stars fs-1 text-warning mb-2"></i>
+            <h5 class="fw-bold">No active listings available for matching right now</h5>
+            <p class="text-muted small mb-0">Whenever donors post new surplus meals, our matching engine will score them and display them here instantly.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

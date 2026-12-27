@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}User Management - Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <a href="{{ url_for('admin.dashboard') }}" class="text-decoration-none text-muted small">
+                <i class="bi bi-arrow-left"></i> Back to Admin Dashboard
+            </a>
+            <h2 class="fw-bold mb-0 mt-1">User Management</h2>
+        </div>
+        
+        <!-- Role Filter Buttons -->
+        <div class="btn-group">
+            <a href="{{ url_for('admin.users') }}" class="btn btn-outline-dark btn-sm {% if not selected_role %}active{% endif %}">All</a>
+            <a href="{{ url_for('admin.users', role='DONOR') }}" class="btn btn-outline-dark btn-sm {% if selected_role == 'DONOR' %}active{% endif %}">Donors</a>
+            <a href="{{ url_for('admin.users', role='NGO') }}" class="btn btn-outline-dark btn-sm {% if selected_role == 'NGO' %}active{% endif %}">NGOs</a>
+            <a href="{{ url_for('admin.users', role='VOLUNTEER') }}" class="btn btn-outline-dark btn-sm {% if selected_role == 'VOLUNTEER' %}active{% endif %}">Volunteers</a>
+            <a href="{{ url_for('admin.users', role='ADMIN') }}" class="btn btn-outline-dark btn-sm {% if selected_role == 'ADMIN' %}active{% endif %}">Admins</a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>User Name & Contact</th>
+                            <th>Role</th>
+                            <th>Organization / Details</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                            <th>Verification</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ u.name }}</div>
+                                    <small class="text-muted">{{ u.email }}</small>
+                                    {% if u.phone %}
+                                        <div class="small text-muted"><i class="bi bi-telephone"></i> {{ u.phone }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge {% if u.role == 'DONOR' %}bg-success{% elif u.role == 'NGO' %}bg-primary{% elif u.role == 'VOLUNTEER' %}bg-warning text-dark{% else %}bg-dark{% endif %}">
+                                        {{ u.role }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if u.organization_name %}
+                                        <div class="fw-semibold">{{ u.organization_name }}</div>
+                                    {% endif %}
+                                    {% if u.role == 'NGO' and u.capacity_beneficiaries %}
+                                        <small class="text-muted">Capacity: {{ u.capacity_beneficiaries }} meals/day</small>
+                                    {% elif u.role == 'VOLUNTEER' and u.vehicle_type %}
+                                        <small class="text-muted"><i class="bi bi-bicycle"></i> {{ u.vehicle_type }}</small>
+                                    {% else %}
+                                        <small class="text-muted">-</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="small">{{ u.city or 'Not set' }}</div>
+                                    <small class="text-muted">{{ u.address or '' }}</small>
+                                </td>
+                                <td>
+                                    {% if u.is_active %}
+                                        <span class="badge bg-success-subtle text-success">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-danger-subtle text-danger">Deactivated</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if u.is_verified %}
+                                        <span class="badge bg-primary-subtle text-primary"><i class="bi bi-patch-check-fill"></i> Verified</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary">Unverified</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        <form method="POST" action="{{ url_for('admin.toggle_user_verify', user_id=u.id) }}">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm" title="Toggle verification">
+                                                <i class="bi bi-patch-check"></i>
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}">
+                                            <button type="submit" class="btn {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %} btn-sm" 
+                                                    title="{% if u.is_active %}Deactivate{% else %}Activate{% endif %}">
+                                                <i class="bi {% if u.is_active %}bi-person-x{% else %}bi-person-check{% endif %}"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

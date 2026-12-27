@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Community Food Rescue - Save Food, Nourish Communities{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container position-relative">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7 text-center text-lg-start">
+                <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill fw-semibold mb-3">
+                    🌱 Smart Location & Expiry-Based Rescue Network
+                </span>
+                <h1 class="display-4 fw-bold mb-3">
+                    Don't Waste Good Food.<br>
+                    <span class="text-warning">Feed Hungry Neighbors.</span>
+                </h1>
+                <p class="lead text-white-50 mb-4">
+                    Community Food Rescue seamlessly links restaurants, caterers, and supermarkets with local NGOs and volunteers. Our automated smart matching engine ensures perishable meals reach those in need before expiration.
+                </p>
+                <div class="d-flex flex-wrap gap-3 justify-content-center justify-content-lg-start">
+                    {% if not current_user.is_authenticated %}
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-warning btn-lg px-4 fw-bold text-dark shadow-sm">
+                            <i class="bi bi-box-arrow-in-right"></i> Get Started Free
+                        </a>
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-4 fw-semibold">
+                            <i class="bi bi-box-arrow-in-right"></i> Sign In
+                        </a>
+                    {% else %}
+                        {% if current_user.is_donor %}
+                            <a href="{{ url_for('donor.create_listing') }}" class="btn btn-warning btn-lg px-4 fw-bold text-dark shadow-sm">
+                                <i class="bi bi-plus-circle"></i> Donate Surplus Food
+                            </a>
+                        {% elif current_user.is_ngo %}
+                            <a href="{{ url_for('ngo.smart_matches') }}" class="btn btn-warning btn-lg px-4 fw-bold text-dark shadow-sm">
+                                <i class="bi bi-stars"></i> View Smart Matches
+                            </a>
+                        {% elif current_user.is_volunteer %}
+                            <a href="{{ url_for('volunteer.open_tasks') }}" class="btn btn-warning btn-lg px-4 fw-bold text-dark shadow-sm">
+                                <i class="bi bi-bicycle"></i> View Delivery Tasks
+                            </a>
+                        {% elif current_user.is_admin %}
+                            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-warning btn-lg px-4 fw-bold text-dark shadow-sm">
+                                <i class="bi bi-shield-check"></i> Admin Dashboard
+                            </a>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="col-lg-5">
+                <div class="card bg-white text-dark border-0 rounded-4 shadow-lg p-4">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-key-fill text-success"></i> Quick Demo Access
+                    </h5>
+                    <p class="text-muted small mb-3">
+                        Use any of our pre-configured demo logins (standard password: <code>password123</code>):
+                    </p>
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('auth.login') }}?email=greenbakery@donor.org" class="btn btn-outline-success text-start btn-sm py-2">
+                            <strong>Donor:</strong> <span class="badge bg-success">greenbakery@donor.org</span>
+                        </a>
+                        <a href="{{ url_for('auth.login') }}?email=hopehaven@ngo.org" class="btn btn-outline-primary text-start btn-sm py-2">
+                            <strong>NGO:</strong> <span class="badge bg-primary">hopehaven@ngo.org</span>
+                        </a>
+                        <a href="{{ url_for('auth.login') }}?email=alex.runner@volunteer.org" class="btn btn-outline-warning text-dark text-start btn-sm py-2">
+                            <strong>Volunteer:</strong> <span class="badge bg-warning text-dark">alex.runner@volunteer.org</span>
+                        </a>
+                        <a href="{{ url_for('auth.login') }}?email=admin@foodrescue.org" class="btn btn-outline-dark text-start btn-sm py-2">
+                            <strong>Admin:</strong> <span class="badge bg-dark">admin@foodrescue.org</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Live Impact Stats Ticker -->
+<div class="container mb-5">
+    <div class="row g-4 text-center">
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number" id="liveTotalKg">{{ total_rescued_kg }}</div>
+                <div class="stat-label"><i class="bi bi-basket3 text-success"></i> Kg Rescued</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number" id="liveMealsCount">{{ (total_rescued_kg * 2.5)|round|int }}</div>
+                <div class="stat-label"><i class="bi bi-heart-fill text-danger"></i> Meals Served</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number" id="liveCo2Saved">{{ (total_rescued_kg * 2.5)|round|int }}</div>
+                <div class="stat-label"><i class="bi bi-cloud-slash text-info"></i> Kg CO₂ Saved</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number">{{ active_listings_count }}</div>
+                <div class="stat-label"><i class="bi bi-lightning-charge text-warning"></i> Active Listings</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- How It Works Section -->
+<div class="container my-5">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold">How Community Food Rescue Works</h2>
+        <p class="text-muted">A fully connected pipeline from kitchen surplus to community table</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-4 text-center">
+                <div class="mb-3 text-success fs-1"><i class="bi bi-shop"></i></div>
+                <h5 class="fw-bold">1. Donors Post</h5>
+                <p class="text-muted small mb-0">Restaurants and grocers post surplus food with expiry time and pickup address.</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-4 text-center">
+                <div class="mb-3 text-primary fs-1"><i class="bi bi-cpu"></i></div>
+                <h5 class="fw-bold">2. Smart Matching</h5>
+                <p class="text-muted small mb-0">Our algorithm scores food urgency and proximity to recommend listings to optimal NGOs.</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-4 text-center">
+                <div class="mb-3 text-warning fs-1"><i class="bi bi-truck"></i></div>
+                <h5 class="fw-bold">3. Volunteer Transport</h5>
+                <p class="text-muted small mb-0">Verified volunteers claim pickup tasks and deliver meals directly to shelter doorsteps.</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-4 text-center">
+                <div class="mb-3 text-danger fs-1"><i class="bi bi-people-fill"></i></div>
+                <h5 class="fw-bold">4. Zero Waste Impact</h5>
+                <p class="text-muted small mb-0">Communities are fed, food waste is averted, and measurable carbon emissions are spared.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Surplus Food Section -->
+<div class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-0">Currently Available Food</h3>
+            <p class="text-muted small">Fresh surplus listings awaiting rescue</p>
+        </div>
+        {% if current_user.is_authenticated and current_user.is_ngo %}
+            <a href="{{ url_for('ngo.browse') }}" class="btn btn-outline-custom btn-sm">
+                Browse All <i class="bi bi-arrow-right"></i>
+            </a>
+        {% endif %}
+    </div>
+
+    {% if recent_listings %}
+        <div class="row g-4">
+            {% for item in recent_listings %}
+                <div class="col-md-4">
+                    <div class="food-card">
+                        <div class="food-card-header">
+                            <span class="badge bg-light text-dark border">{{ item.category }}</span>
+                            <span class="urgency-badge {% if item.hours_until_expiry < 6 %}urgency-critical{% elif item.hours_until_expiry < 24 %}urgency-medium{% else %}urgency-stable{% endif %}">
+                                <i class="bi bi-clock-history"></i> {{ item.expiry_time|time_remaining }}
+                            </span>
+                        </div>
+                        <div class="food-card-body">
+                            <h5 class="fw-bold mb-2">{{ item.title }}</h5>
+                            <p class="text-muted small mb-3">{{ item.description or 'No description provided.' }}</p>
+                            
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted small"><i class="bi bi-box"></i> Quantity:</span>
+                                <span class="fw-bold text-success">{{ item.quantity }} {{ item.unit }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted small"><i class="bi bi-geo-alt"></i> Location:</span>
+                                <span class="small fw-semibold">{{ item.city or item.pickup_address }}</span>
+                            </div>
+                        </div>
+                        <div class="food-card-footer d-flex justify-content-between align-items-center">
+                            <span class="small text-muted">By {{ item.donor.organization_name or item.donor.name }}</span>
+                            {% if current_user.is_authenticated and current_user.is_ngo %}
+                                <a href="{{ url_for('ngo.create_request', listing_id=item.id) }}" class="btn btn-primary-custom btn-sm">
+                                    Claim Food
+                                </a>
+                            {% else %}
+                                <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary btn-sm">
+                                    Sign In to Claim
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card border-0 shadow-sm p-5 text-center text-muted">
+            <i class="bi bi-inbox fs-1 mb-2"></i>
+            <p class="mb-0">No active surplus listings right now. Check back shortly!</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

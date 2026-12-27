@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Donor Dashboard - Community Food Rescue{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">Donor Dashboard</h2>
+            <p class="text-muted mb-0">Welcome, {{ current_user.organization_name or current_user.name }}</p>
+        </div>
+        <a href="{{ url_for('donor.create_listing') }}" class="btn btn-primary-custom">
+            <i class="bi bi-plus-circle"></i> New Food Donation
+        </a>
+    </div>
+
+    <!-- Impact & Status Metric Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number text-success">{{ active_count }}</div>
+                <div class="stat-label">Active Listings</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number text-warning">{{ reserved_count }}</div>
+                <div class="stat-label">In Rescue Pipeline</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number text-primary">{{ completed_count }}</div>
+                <div class="stat-label">Rescues Completed</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number">{{ total_kg }} <span class="fs-6">kg</span></div>
+                <div class="stat-label">Total Rescued Food</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Urgent Pending Action Alerts -->
+    {% if pending_requests %}
+        <div class="card border-warning border-2 rounded-4 shadow-sm mb-4">
+            <div class="card-header bg-warning bg-opacity-10 py-3 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-exclamation-circle-fill text-warning"></i> Action Required: Pending NGO Claims ({{ pending_requests|length }})
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Listing Item</th>
+                                <th>Requesting NGO</th>
+                                <th>Requested Qty</th>
+                                <th>Transport</th>
+                                <th>Requested At</th>
+                                <th class="text-end">Review Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in pending_requests %}
+                                <tr>
+                                    <td class="fw-semibold">
+                                        <a href="{{ url_for('donor.listing_detail', listing_id=req.listing.id) }}" class="text-dark">
+                                            {{ req.listing.title }}
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold">{{ req.ngo.organization_name or req.ngo.name }}</div>
+                                        <small class="text-muted">{{ req.ngo.city or 'Nearby' }}</small>
+                                    </td>
+                                    <td><span class="badge bg-success">{{ req.requested_quantity }} {{ req.listing.unit }}</span></td>
+                                    <td>
+                                        {% if req.delivery_needed %}
+                                            <span class="badge bg-info text-dark"><i class="bi bi-bicycle"></i> Volunteer Needed</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary"><i class="bi bi-box-arrow-up"></i> Self Pickup</span>
+                                        {% endif %}
+                                    </td>
+                                    <td><small class="text-muted">{{ req.created_at|datetime_format }}</small></td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex gap-2">
+                                            <form method="POST" action="{{ url_for('donor.approve_request', request_id=req.id) }}">
+                                                <button type="submit" class="btn btn-success btn-sm">
+                                                    <i class="bi bi-check-lg"></i> Approve
+                                                </button>
+                                            </form>
+                                            <form method="POST" action="{{ url_for('donor.reject_request', request_id=req.id) }}">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                    <i class="bi bi-x-lg"></i> Reject
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Listings Table -->
+    <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0">Your Food Surplus Listings</h5>
+            <span class="text-muted small">Total: {{ listings|length }} items</span>
+        </div>
+        <div class="card-body p-0">
+            {% if listings %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Item Details</th>
+                                <th>Category</th>
+                                <th>Quantity</th>
+                                <th>Expiry Countdown</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in listings %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-dark">{{ item.title }}</div>
+                                        <small class="text-muted"><i class="bi bi-geo-alt"></i> {{ item.city or item.pickup_address }}</small>
+                                    </td>
+                                    <td><span class="badge bg-light text-dark border">{{ item.category }}</span></td>
+                                    <td><strong>{{ item.quantity }}</strong> {{ item.unit }}</td>
+                                    <td>
+                                        <span class="urgency-badge {% if item.hours_until_expiry < 6 %}urgency-critical{% elif item.hours_until_expiry < 24 %}urgency-medium{% else %}urgency-stable{% endif %}">
+                                            <i class="bi bi-clock"></i> {{ item.expiry_time|time_remaining }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge {{ item.status|status_badge }}">{{ item.status }}</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('donor.listing_detail', listing_id=item.id) }}" class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-eye"></i> Details
+                                        </a>
+                                        {% if item.status == 'AVAILABLE' %}
+                                            <form method="POST" action="{{ url_for('donor.cancel_listing', listing_id=item.id) }}" class="d-inline" onsubmit="return confirm('Cancel this listing?');">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+                                            </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="p-5 text-center text-muted">
+                    <i class="bi bi-inbox fs-1 mb-2"></i>
+                    <p class="mb-3">You haven't listed any surplus food yet.</p>
+                    <a href="{{ url_for('donor.create_listing') }}" class="btn btn-primary-custom btn-sm">
+                        Create Your First Food Listing
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
